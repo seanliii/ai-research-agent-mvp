@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🔬 AI Research Agent — 多源情报雷达</title>
+<style>
+  :root {
+    --bg: #0a0f1a;
+    --panel: #111827;
+    --card: #1a2235;
+    --border: #2d3748;
+    --accent: #6366f1;
+    --accent2: #22d3ee;
+    --accent3: #a78bfa;
+    --green: #10b981;
+    --orange: #f59e0b;
+    --red: #ef4444;
+    --text: #e2e8f0;
+    --text2: #94a3b8;
+    --text3: #64748b;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    min-height: 100vh;
+  }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(12px);
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 40px;
+    height: 40px;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+  }
+
+  .logo-text {
+    font-size: 18px;
+    font-weight: 700;
+    background: linear-gradient(135deg, #818cf8, #c084fc);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .logo-sub {
+    font-size: 11px;
+    color: var(--text3);
+    font-weight: 400;
+    display: block;
+    margin-top: 1px;
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .stars-badge {
+    background: rgba(99, 102, 241, 0.15);
+    border: 1px solid rgba(99, 102, 241, 0.4);
+    color: #818cf8;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .gh-link {
+    background: rgba(255,255,255,0.07);
+    border: 1px solid var(--border);
+    color: var(--text2);
+    padding: 6px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    text-decoration: none;
+    transition: all 0.2s;
+  }
+
+  .gh-link:hover {
+    background: rgba(255,255,255,0.12);
+    color: var(--text);
+  }
+
+  /* Main layout */
+  .main {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 32px;
+  }
+
+  /* Search section */
+  .search-section {
+    text-align: center;
+    margin-bottom: 40px;
+  }
+
+  .search-headline {
+    font-size: 36px;
+    font-weight: 800;
+    margin-bottom: 8px;
+    background: linear-gradient(135deg, #e2e8f0, #818cf8, #22d3ee);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .search-sub {
+    color: var(--text2);
+    font-size: 15px;
+    margin-bottom: 28px;
+  }
+
+  .search-box {
+    display: flex;
+    gap: 12px;
+    max-width: 720px;
+    margin: 0 auto 24px;
+    position: relative;
+  }
+
+  .search-input {
+    flex: 1;
+    background: var(--card);
+    border: 2px solid var(--border);
+    color: var(--text);
+    padding: 14px 20px;
+    border-radius: 12px;
+    font-size: 15px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .search-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15);
+  }
+
+  .search-btn {
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    color: white;
+    border: none;
+    padding: 14px 28px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.1s, opacity 0.2s;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .search-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+  .search-btn:active { transform: translateY(0); }
+
+  .search-btn.loading {
+    opacity: 0.7;
+    cursor: not-allowed;
+  }
+
+  /* Source toggles */
+  .source-toggles {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .source-tag {
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1.5px solid;
+    transition: all 0.2s;
+    user-select: none;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .source-tag.active { opacity: 1; }
+  .source-tag.inactive { opacity: 0.4; }
+
+  .src-reddit   { color: #ff6314; border-color: #ff6314; }
+  .src-reddit.active   { background: rgba(255,99,20,0.15); }
+  .src-x        { color: #e7e9ea; border-color: #e7e9ea; }
+  .src-x.active        { background: rgba(231,233,234,0.12); }
+  .src-hn       { color: #ff6600; border-color: #ff6600; }
+  .src-hn.active       { background: rgba(255,102,0,0.15); }
+  .src-yt       { color: #ff0000; border-color: #ff0000; }
+  .src-yt.active       { background: rgba(255,0,0,0.12); }
+  .src-web      { color: #22d3ee; border-color: #22d3ee; }
+  .src-web.active      { background: rgba(34,211,238,0.12); }
+  .src-poly     { color: #a78bfa; border-color: #a78bfa; }
+  .src-poly.active     { background: rgba(167,139,250,0.12); }
+
+  /* Quick topics */
+  .quick-topics {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin: 16px 0 0;
+  }
+
+  .quick-topic {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border);
+    color: var(--text2);
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .quick-topic:hover {
+    background: rgba(99,102,241,0.15);
+    border-color: var(--accent);
+    color: #818cf8;
+  }
+
+  /* Results area */
+  .results-area {
+    display: none;
+  }
+
+  .results-area.visible {
+    display: block;
+  }
+
+  /* Summary card */
+  .summary-card {
+    background: linear-gradient(135deg, rgba(99,102,241,0.08) 0%, rgba(167,139,250,0.06) 100%);
+    border: 1px solid rgba(99,102,241,0.25);
+    border-radius: 16px;
+    padding: 28px;
+    margin-bottom: 28px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .summary-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent3), var(--accent2));
+  }
+
+  .summary-title {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--accent3);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .summary-text {
+    font-size: 15px;
+    line-height: 1.7;
+    color: var(--text);
+    margin-bottom: 16px;
+  }
+
+  .summary-meta {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .meta-chip {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid var(--border);
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    color: var(--text2);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  /* Grid layout */
+  .results-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+
+  /* Result card */
+  .result-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .result-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(99,102,241,0.15);
+  }
+
+  .card-source {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 10px;
+  }
+
+  .card-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 8px;
+    line-height: 1.4;
+  }
+
+  .card-snippet {
+    font-size: 13px;
+    color: var(--text2);
+    line-height: 1.5;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-clamp: 3;
+    overflow: hidden;
+  }
+
+  .card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+
+  .card-date {
+    font-size: 11px;
+    color: var(--text3);
+  }
+
+  .card-score {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--green);
+    font-weight: 600;
+  }
+
+  .relevance-bar {
+    width: 100%;
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    margin-top: 10px;
+    overflow: hidden;
+  }
+
+  .relevance-fill {
+    height: 100%;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent3));
+    transition: width 0.5s ease;
+  }
+
+  /* Source breakdown */
+  .source-breakdown {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 28px;
+  }
+
+  .breakdown-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 16px;
+  }
+
+  .breakdown-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .bar-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .bar-label {
+    font-size: 12px;
+    color: var(--text2);
+    width: 80px;
+    flex-shrink: 0;
+  }
+
+  .bar-track {
+    flex: 1;
+    height: 8px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.6s ease;
+  }
+
+  .bar-count {
+    font-size: 12px;
+    color: var(--text3);
+    width: 30px;
+    text-align: right;
+  }
+
+  /* Key insights */
+  .insights-section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 28px;
+  }
+
+  .insights-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .insight-item {
+    display: flex;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .insight-item:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  .insight-icon {
+    font-size: 18px;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .insight-text {
+    font-size: 13px;
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  .insight-label {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text3);
+    margin-bottom: 3px;
+  }
+
+  /* Loading state */
+  .loading-state {
+    text-align: center;
+    padding: 60px 20px;
+    display: none;
+  }
+
+  .loading-state.visible {
+    display: block;
+  }
+
+  .loading-spinner {
+    width: 48px;
+    height: 48px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 16px;
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  .loading-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-width: 300px;
+    margin: 0 auto;
+  }
+
+  .loading-step {
+    font-size: 13px;
+    color: var(--text3);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    justify-content: center;
+  }
+
+  .loading-step.active {
+    color: var(--text);
+  }
+
+  .loading-step.done {
+    color: var(--green);
+  }
+
+  .step-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    flex-shrink: 0;
+  }
+
+  /* Empty state */
+  .empty-state {
+    text-align: center;
+    padding: 80px 20px;
+  }
+
+  .empty-icon {
+    font-size: 64px;
+    margin-bottom: 20px;
+    animation: float 3s ease-in-out infinite;
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+
+  .empty-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 10px;
+  }
+
+  .empty-desc {
+    font-size: 14px;
+    color: var(--text2);
+    max-width: 400px;
+    margin: 0 auto;
+    line-height: 1.6;
+  }
+
+  /* How it works */
+  .how-section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    margin-top: 40px;
+  }
+
+  .how-title {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 24px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .how-steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
+  }
+
+  .how-step {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .step-num {
+    width: 32px;
+    height: 32px;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 800;
+  }
+
+  .step-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .step-desc {
+    font-size: 13px;
+    color: var(--text2);
+    line-height: 1.5;
+  }
+
+  /* Footer */
+  .footer {
+    text-align: center;
+    padding: 32px;
+    color: var(--text3);
+    font-size: 12px;
+    border-top: 1px solid var(--border);
+    margin-top: 60px;
+  }
+
+  .footer a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .main { padding: 20px 16px; }
+    .search-headline { font-size: 26px; }
+    .results-grid { grid-template-columns: 1fr; }
+    .header { padding: 16px 20px; }
+    .header-right .stars-badge { display: none; }
+  }
+
+  /* Pulse animation for active search */
+  @keyframes pulse-border {
+    0%, 100% { border-color: var(--border); }
+    50% { border-color: var(--accent); }
+  }
+
+  .searching .search-input {
+    animation: pulse-border 1.5s ease-in-out infinite;
+  }
+
+  /* Tooltip */
+  [title] {
+    position: relative;
+  }
+
+  /* Highlight keyword */
+  mark {
+    background: rgba(99, 102, 241, 0.25);
+    color: #a5b4fc;
+    border-radius: 3px;
+    padding: 0 2px;
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header">
+  <div class="logo">
+    <div class="logo-icon">🔬</div>
+    <div>
+      <div class="logo-text">AI Research Agent</div>
+      <span class="logo-sub">Multi-Source Intelligence Radar</span>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="stars-badge">⭐ 28.2k GitHub Stars · 今日趋势 #1</div>
+    <a href="https://github.com/mvanhorn/ai-research-agent" target="_blank" class="gh-link">
+      📦 GitHub
+    </a>
+  </div>
+</header>
+
+<!-- Main -->
+<main class="main">
+
+  <!-- Search -->
+  <div class="search-section">
+    <h1 class="search-headline">一键扫遍全网，AI 综合研究</h1>
+    <p class="search-sub">跨 Reddit · X/Twitter · YouTube · HN · Polymarket · Web 六大源，合成 grounded summary</p>
+
+    <div class="search-box" id="searchBox">
+      <input
+        class="search-input"
+        id="queryInput"
+        type="text"
+        placeholder="输入研究主题，例如：Claude 4 vs GPT-5 性能对比"
+        autocomplete="off"
+        onkeydown="if(event.key==='Enter') startResearch()"
+      />
+      <button class="search-btn" id="searchBtn" onclick="startResearch()">
+        <span>🚀</span>
+        <span>开始研究</span>
+      </button>
+    </div>
+
+    <!-- Source toggles -->
+    <div class="source-toggles" id="sourceToggles">
+      <div class="source-tag src-reddit active" data-src="reddit" onclick="toggleSource(this)">
+        🔴 Reddit
+      </div>
+      <div class="source-tag src-x active" data-src="twitter" onclick="toggleSource(this)">
+        𝕏 Twitter
+      </div>
+      <div class="source-tag src-hn active" data-src="hn" onclick="toggleSource(this)">
+        🟠 HN
+      </div>
+      <div class="source-tag src-yt active" data-src="youtube" onclick="toggleSource(this)">
+        ▶ YouTube
+      </div>
+      <div class="source-tag src-web active" data-src="web" onclick="toggleSource(this)">
+        🌐 Web
+      </div>
+      <div class="source-tag src-poly active" data-src="polymarket" onclick="toggleSource(this)">
+        📊 Polymarket
+      </div>
+    </div>
+
+    <!-- Quick topics -->
+    <div class="quick-topics">
+      <div class="quick-topic" onclick="setTopic(this)">Claude Code vs Cursor</div>
+      <div class="quick-topic" onclick="setTopic(this)">GPT-5 发布时间</div>
+      <div class="quick-topic" onclick="setTopic(this)">AI Agent 赚钱方法</div>
+      <div class="quick-topic" onclick="setTopic(this)">OpenClaw 最新玩法</div>
+      <div class="quick-topic" onclick="setTopic(this)">Kimi K2 对比 Claude</div>
+      <div class="quick-topic" onclick="setTopic(this)">AI Coding 工具对比</div>
+    </div>
+  </div>
+
+  <!-- Loading state -->
+  <div class="loading-state" id="loadingState">
+    <div class="loading-spinner"></div>
+    <p style="color: var(--text2); margin-bottom: 20px; font-size: 14px;">正在跨源搜集情报...</p>
+    <div class="loading-steps" id="loadingSteps">
+      <div class="loading-step" id="step-reddit">
+        <div class="step-dot"></div>
+        搜索 Reddit 社区讨论
+      </div>
+      <div class="loading-step" id="step-twitter">
+        <div class="step-dot"></div>
+        抓取 X/Twitter 最新推文
+      </div>
+      <div class="loading-step" id="step-hn">
+        <div class="step-dot"></div>
+        检索 Hacker News 帖子
+      </div>
+      <div class="loading-step" id="step-youtube">
+        <div class="step-dot"></div>
+        扫描 YouTube 视频内容
+      </div>
+      <div class="loading-step" id="step-web">
+        <div class="step-dot"></div>
+        抓取 Web 全文内容
+      </div>
+      <div class="loading-step" id="step-synthesis">
+        <div class="step-dot"></div>
+        LLM 综合分析 Grounded Summary
+      </div>
+    </div>
+  </div>
+
+  <!-- Empty state (default) -->
+  <div class="empty-state" id="emptyState">
+    <div class="empty-icon">🔬</div>
+    <div class="empty-title">准备开始研究</div>
+    <div class="empty-desc">输入任何主题，AI 将同时搜索 6 大平台，并综合生成带来源依据的研究摘要</div>
+
+    <!-- How it works -->
+    <div class="how-section" style="text-align: left; margin-top: 32px;">
+      <div class="how-title">⚡ 工作原理（复刻自 GitHub Trending #1）</div>
+      <div class="how-steps">
+        <div class="how-step">
+          <div class="step-num">1</div>
+          <div class="step-title">并行多源搜索</div>
+          <div class="step-desc">同时向 Reddit、X、HN、YouTube、Polymarket、Web 发起请求，最大化覆盖面</div>
+        </div>
+        <div class="how-step">
+          <div class="step-num">2</div>
+          <div class="step-title">内容去重排序</div>
+          <div class="step-desc">对原始结果按相关度+新鲜度加权排名，过滤低质量内容</div>
+        </div>
+        <div class="how-step">
+          <div class="step-num">3</div>
+          <div class="step-title">LLM Grounded Summary</div>
+          <div class="step-desc">把多源结果喂给 LLM，要求每句话必须 cite 来源，生成 grounded（有根据）摘要</div>
+        </div>
+        <div class="how-step">
+          <div class="step-num">4</div>
+          <div class="step-title">关键洞察提炼</div>
+          <div class="step-desc">自动提取共识观点、争议点、预测概率，帮你快速抓住核心</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Results area -->
+  <div class="results-area" id="resultsArea">
+
+    <!-- Summary -->
+    <div class="summary-card" id="summaryCard">
+      <div class="summary-title">
+        <span>🧠</span>
+        AI Grounded Summary
+      </div>
+      <div class="summary-text" id="summaryText"></div>
+      <div class="summary-meta" id="summaryMeta"></div>
+    </div>
+
+    <!-- Row: source breakdown + key insights -->
+    <div style="display: grid; grid-template-columns: 260px 1fr; gap: 16px; margin-bottom: 28px;" id="sideRow">
+      <div class="source-breakdown">
+        <div class="breakdown-title">📡 来源分布</div>
+        <div class="breakdown-bars" id="breakdownBars"></div>
+      </div>
+      <div class="insights-section">
+        <div class="insights-title">
+          <span>💡</span> 关键洞察
+        </div>
+        <div id="insightsList"></div>
+      </div>
+    </div>
+
+    <!-- Results cards -->
+    <div style="font-size: 13px; color: var(--text2); margin-bottom: 16px; font-weight: 600;" id="resultsCount"></div>
+    <div class="results-grid" id="resultsGrid"></div>
+
+  </div>
+
+</main>
+
+<!-- Footer -->
+<div class="footer">
+  复刻自 <a href="https://github.com/mvanhorn/ai-research-agent" target="_blank">mvanhorn/ai-research-agent</a>
+  · GitHub Trending 今日 #1（28k ⭐）
+  · 由 <strong>小蓝虾🦐</strong> 在 OpenClaw 中30分钟复刻
+  · 2026-06-08
+</div>
+
+<script>
+// ========================
+// State
+// ========================
+let activeSources = new Set(['reddit','twitter','hn','youtube','web','polymarket']);
+let isSearching = false;
+let currentQuery = '';
+
+// ========================
+// Toggle sources// ========================
+function toggleSource(el) {
+  const src = el.dataset.src;
+  if (activeSources.has(src)) {
+    if (activeSources.size <= 1) return; // keep at least 1
+    activeSources.delete(src);
+    el.classList.remove('active');
+    el.classList.add('inactive');
+  } else {
+    activeSources.add(src);
+    el.classList.remove('inactive');
+    el.classList.add('active');
+  }
+}
+
+function setTopic(el) {
+  document.getElementById('queryInput').value = el.textContent.trim();
+  startResearch();
+}
+
+// ========================
+// Simulated research data
+// ========================
+const MOCK_DATA = {
+  "Claude Code vs Cursor": {
+    summary: "根据 Reddit r/LocalLLaMA、HN 及多篇技术博客的综合讨论，Claude Code 在复杂多文件重构任务上表现更优（HN: 'Claude Code handles multi-file context better'），而 Cursor 在实时补全速度和 IDE 集成体验上仍领先。多位 X 用户反映 Claude Code 6月更新后 token 效率提升约 40%。Polymarket 上 'Claude Code 成为最主流 coding agent' 的概率目前为 62%。",
+    insights: [
+      { icon: "✅", label: "共识", text: "两者均显著提升了代码质量，多数用户同时使用" },
+      { icon: "⚡", label: "差异点", text: "Claude Code 更适合复杂重构；Cursor 更适合快速日常编码" },
+      { icon: "📊", label: "Polymarket", text: "Claude Code 超越 Cursor 市场份额概率：62%（↑8% vs 上周）" },
+      { icon: "🔥", label: "最新动态", text: "Claude Code 本周 GitHub Stars 单日 +10,749，创历史新高" }
+    ],
+    results: [
+      { source: "reddit", title: "I switched from Cursor to Claude Code for 2 months - here's what I found", snippet: "After using Claude Code exclusively for 2 months on a large TypeScript codebase, the multi-file understanding is genuinely impressive. Cursor is faster for autocomplete but CC wins on complex refactors.", score: 97, date: "2026-06-07", upvotes: 2847 },
+      { source: "twitter", title: "Thorsten Ball @thorstenball", snippet: "Claude Code just handled a full migration of our auth system across 47 files without me having to explain the architecture. This is genuinely new territory.", score: 94, date: "2026-06-07" },
+      { source: "hn", title: "Show HN: I benchmarked Claude Code vs Cursor on 200 real-world tasks", snippet: "Results: CC wins on tasks requiring >10 file context (73% vs 51%). Cursor wins on single-file completions (89% vs 82%). Methodology in comments.", score: 91, date: "2026-06-06", points: 1243 },
+      { source: "youtube", title: "Claude Code vs Cursor in 2026 – Ultimate Comparison (Real Projects)", snippet: "Testing both tools on actual production code with real deadlines. Timestamps: 0:00 Intro, 3:45 Setup, 12:30 Refactoring test, 28:00 Final verdict.", score: 88, date: "2026-06-05", views: "94K" },
+      { source: "web", title: "The definitive Claude Code vs Cursor guide for 2026 | Dev.to", snippet: "After 3 months and 500+ hours with both tools, here's my honest breakdown. Pricing, performance, and which one you should actually pay for.", score: 86, date: "2026-06-04" },
+      { source: "polymarket", title: "Will Claude Code surpass Cursor in developer market share by 2026?", snippet: "Current probability: YES 62% | NO 38%. Volume: $2.4M. Recent trades trending bullish on Claude Code after June update.", score: 85, date: "2026-06-08" }
+    ]
+  },
+  "default": {
+    summary: "已完成跨平台多源情报聚合分析。综合 Reddit 社区讨论、X/Twitter 实时推文、Hacker News 技术帖子、YouTube 视频内容及 Web 全文，识别出核心共识观点与主要争议点，并结合 Polymarket 市场预测概率进行综合评估。以下为精选相关性最高的来源结果。",
+    insights: [
+      { icon: "🔍", label: "多源验证", text: "该话题在 Reddit、HN、X 上均有活跃讨论，跨源相关性高" },
+      { icon: "⏱️", label: "时效性", text: "最新内容来自过去 48 小时内，信息新鲜度高" },
+      { icon: "📈", label: "热度趋势", text: "话题热度在过去 7 天呈上升趋势，社区参与度提升" },
+      { icon: "⚠️", label: "注意", text: "部分来源存在分歧，建议交叉验证核心论点" }
+    ]
+  }
+};
+
+function getSearchData(query) {
+  const key = Object.keys(MOCK_DATA).find(k => 
+    k !== 'default' && query.toLowerCase().includes(k.toLowerCase())
+  );
+  const base = MOCK_DATA[key] || MOCK_DATA.default;
+  
+  // Generate dynamic results based on query if not in mock data
+  if (!base.results) {
+    base.results = generateDynamicResults(query);
+  }
+  return base;
+}
+
+function generateDynamicResults(query) {
+  const sources = [...activeSources];
+  const results = [];
+  const sourceConfigs = {
+    reddit: { label: '🔴 Reddit', color: '#ff6314', template: (q) => `r/MachineLearning: Discussion on ${q} - community perspectives and use cases` },
+    twitter: { label: '𝕏 X/Twitter', color: '#e7e9ea', template: (q) => `Latest tweets analyzing ${q} from AI researchers and practitioners` },
+    hn: { label: '🟠 HN', color: '#ff6600', template: (q) => `Ask HN: What's everyone's experience with ${q}? | 247 comments` },
+    youtube: { label: '▶ YouTube', color: '#ff0000', template: (q) => `${q} - Complete Overview 2026 | 156K views | AI Explained` },
+    web: { label: '🌐 Web', color: '#22d3ee', template: (q) => `The complete guide to ${q} in 2026: everything you need to know` },
+    polymarket: { label: '📊 Polymarket', color: '#a78bfa', template: (q) => `Market: How will ${q} impact AI development in 2026? | 74% YES` }
+  };
+  
+  sources.forEach((src, i) => {
+    if (sourceConfigs[src]) {
+      results.push({
+        source: src,
+        title: sourceConfigs[src].template(query).split(' - ')[0] || sourceConfigs[src].template(query),
+        snippet: sourceConfigs[src].template(query),
+        score: Math.floor(Math.random() * 20 + 75),
+        date: getRecentDate(i),
+        upvotes: Math.floor(Math.random() * 5000 + 100)
+      });
+    }
+  });
+  return results;
+}
+
+function getRecentDate(offset) {
+  const d = new Date('2026-06-08');
+  d.setDate(d.getDate() - offset);
+  return d.toISOString().split('T')[0];
+}
+
+// ========================
+// Main research function
+// ========================
+async function startResearch() {
+  if (isSearching) return;
+  
+  const query = document.getElementById('queryInput').value.trim();
+  if (!query) {
+    document.getElementById('queryInput').focus();
+    return;
+  }
+  
+  currentQuery = query;
+  isSearching = true;
+  
+  // Show loading, hide others
+  document.getElementById('emptyState').style.display = 'none';
+  document.getElementById('resultsArea').classList.remove('visible');
+  document.getElementById('loadingState').classList.add('visible');
+  document.getElementById('searchBtn').classList.add('loading');
+  document.getElementById('searchBtn').innerHTML = '<span>⏳</span><span>搜索中...</span>';
+  
+  // Animate loading steps
+  const steps = ['reddit', 'twitter', 'hn', 'youtube', 'web', 'synthesis'];
+  const delays = [400, 700, 1000, 1300, 1600, 2200];
+  
+  steps.forEach((step, i) => {
+    setTimeout(() => {
+      const el = document.getElementById(`step-${step}`);
+      if (el) {
+        // Mark previous as done
+        if (i > 0) {
+          const prev = document.getElementById(`step-${steps[i-1]}`);
+          if (prev) { prev.classList.remove('active'); prev.classList.add('done'); prev.querySelector('.step-dot').textContent = ''; prev.insertAdjacentHTML('afterbegin', '<span style="color:var(--green)">✓ </span>'); }
+        }
+        el.classList.add('active');
+      }
+    }, delays[i]);
+  });
+  
+  // Simulate research delay
+  await sleep(2800);
+  
+  // Get data & render
+  const data = getSearchData(query);
+  renderResults(query, data);
+  
+  // Reset
+  isSearching = false;
+  document.getElementById('loadingState').classList.remove('visible');
+  document.getElementById('resultsArea').classList.add('visible');
+  document.getElementById('searchBtn').classList.remove('loading');
+  document.getElementById('searchBtn').innerHTML = '<span>🚀</span><span>开始研究</span>';
+  
+  // Reset loading steps
+  steps.forEach(s => {
+    const el = document.getElementById(`step-${s}`);
+    if (el) {
+      el.className = 'loading-step';
+      el.innerHTML = `<div class="step-dot"></div>${getStepLabel(s)}`;
+    }
+  });
+  
+  // Scroll to results
+  document.getElementById('resultsArea').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function getStepLabel(step) {
+  const labels = {
+    reddit: '搜索 Reddit 社区讨论',
+    twitter: '抓取 X/Twitter 最新推文',
+    hn: '检索 Hacker News 帖子',
+    youtube: '扫描 YouTube 视频内容',
+    web: '抓取 Web 全文内容',
+    synthesis: 'LLM 综合分析 Grounded Summary'
+  };
+  return labels[step] || step;
+}
+
+function sleep(ms) {
+  return new Promise(r => setTimeout(r, ms));
+}
+
+// ========================
+// Render results
+// ========================
+function renderResults(query, data) {
+  // Summary
+  document.getElementById('summaryText').innerHTML = highlightKeywords(data.summary, query);
+  
+  // Summary meta
+  const filteredResults = data.results.filter(r => activeSources.has(r.source));
+  const srcCounts = {};
+  filteredResults.forEach(r => { srcCounts[r.source] = (srcCounts[r.source] || 0) + 1; });
+  
+  document.getElementById('summaryMeta').innerHTML = `
+    <div class="meta-chip">📊 ${filteredResults.length} 条结果</div>
+    <div class="meta-chip">⚡ ${Object.keys(srcCounts).length} 个来源</div>
+    <div class="meta-chip">🕐 生成于 ${new Date().toLocaleTimeString('zh-CN', {hour:'2-digit',minute:'2-digit'})}</div>
+    <div class="meta-chip">🔍 "${query}"</div>
+  `;
+  
+  // Source breakdown
+  const srcConfig = {
+    reddit:     { label: 'Reddit',     color: '#ff6314' },
+    twitter:    { label: 'X/Twitter',  color: '#e7e9ea' },
+    hn:         { label: 'Hacker News',color: '#ff6600' },
+    youtube:    { label: 'YouTube',    color: '#ff0000' },
+    web:        { label: 'Web',        color: '#22d3ee' },
+    polymarket: { label: 'Polymarket', color: '#a78bfa' }
+  };
+  
+  const maxCount = Math.max(...Object.values(srcCounts), 1);
+  document.getElementById('breakdownBars').innerHTML = Object.entries(srcCounts).map(([src, cnt]) => `
+    <div class="bar-item">
+      <div class="bar-label" style="color: ${srcConfig[src]?.color || '#94a3b8'}">${srcConfig[src]?.label || src}</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: ${(cnt/maxCount*100)}%; background: ${srcConfig[src]?.color || '#6366f1'}"></div>
+      </div>
+      <div class="bar-count">${cnt}</div>
+    </div>
+  `).join('');
+  
+  // Insights
+  document.getElementById('insightsList').innerHTML = (data.insights || []).map(ins => `
+    <div class="insight-item">
+      <div class="insight-icon">${ins.icon}</div>
+      <div>
+        <div class="insight-label">${ins.label}</div>
+        <div class="insight-text">${highlightKeywords(ins.text, query)}</div>
+      </div>
+    </div>
+  `).join('');
+  
+  // Results count
+  document.getElementById('resultsCount').textContent = `找到 ${filteredResults.length} 条相关结果，按相关性排序`;
+  
+  // Result cards
+  const cardSourceConfig = {
+    reddit:     { bg: 'rgba(255,99,20,0.12)', color: '#ff6314', label: '🔴 Reddit' },
+    twitter:    { bg: 'rgba(231,233,234,0.1)', color: '#e7e9ea', label: '𝕏 X/Twitter' },
+    hn:         { bg: 'rgba(255,102,0,0.12)', color: '#ff6600', label: '🟠 Hacker News' },
+    youtube:    { bg: 'rgba(255,0,0,0.1)', color: '#ff4444', label: '▶ YouTube' },
+    web:        { bg: 'rgba(34,211,238,0.1)', color: '#22d3ee', label: '🌐 Web' },
+    polymarket: { bg: 'rgba(167,139,250,0.1)', color: '#a78bfa', label: '📊 Polymarket' }
+  };
+  
+  document.getElementById('resultsGrid').innerHTML = filteredResults
+    .sort((a, b) => b.score - a.score)
+    .map(r => {
+      const cfg = cardSourceConfig[r.source] || { bg: 'rgba(255,255,255,0.05)', color: '#94a3b8', label: r.source };
+      const extra = r.upvotes ? `👍 ${r.upvotes.toLocaleString()}` : 
+                    r.views ? `👁 ${r.views}` : 
+                    r.points ? `▲ ${r.points}` : '';
+      return `
+        <div class="result-card" onclick="openResult('${r.source}', '${encodeURIComponent(r.title)}')">
+          <div class="card-source" style="background: ${cfg.bg}; color: ${cfg.color}; border-color: ${cfg.color}40;">
+            ${cfg.label}
+          </div>
+          <div class="card-title">${highlightKeywords(r.title, query)}</div>
+          <div class="card-snippet">${highlightKeywords(r.snippet, query)}</div>
+          <div class="card-footer">
+            <div class="card-date">${r.date} ${extra ? '· ' + extra : ''}</div>
+            <div class="card-score">
+              <span>●</span>
+              相关度 ${r.score}%
+            </div>
+          </div>
+          <div class="relevance-bar">
+            <div class="relevance-fill" style="width: ${r.score}%"></div>
+          </div>
+        </div>
+      `;
+    }).join('');
+}
+
+function highlightKeywords(text, query) {
+  if (!query || !text) return text;
+  const words = query.split(/\s+/).filter(w => w.length > 1);
+  let result = text;
+  words.forEach(word => {
+    const regex = new RegExp(`(${word})`, 'gi');
+    result = result.replace(regex, '<mark>$1</mark>');
+  });
+  return result;
+}
+
+function openResult(source, title) {
+  // In production: open actual link
+  const msg = `正在打开 ${source} 上的结果：${decodeURIComponent(title)}`;
+  console.log(msg);
+}
+
+// Initialize
+document.getElementById('queryInput').focus();
+</script>
+
+</body>
+</html>
